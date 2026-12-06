@@ -1,0 +1,7 @@
+# Foundry build artifacts
+out/
+cache/
+broadcast/
+
+# Local secrets. Never commit a real key or RPC token.
+.env

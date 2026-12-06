@@ -1,0 +1,11 @@
+{
+  "name": "@pact-network/bonded-agents-v0",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pact Network Pivot A v0: agent mandate registry, per-agent USDC bond vault and trade checker (Foundry). Not audited, not deployed.",
+  "scripts": {
+    "build": "forge build",
+    "test": "forge test",
+    "fmt": "forge fmt"
+  }
+}
