@@ -205,6 +205,13 @@ contract TradeCheckerTest is Test {
         checker.submitTrade(t);
     }
 
+    function test_constructor_revertsZero() public {
+        vm.expectRevert(TradeChecker.ZeroAddress.selector);
+        new TradeChecker(address(0), address(vault));
+        vm.expectRevert(TradeChecker.ZeroAddress.selector);
+        new TradeChecker(address(registry), address(0));
+    }
+
     // ------------------------------------------------------------------ fuzz
 
     /// @dev Slippage flag fires iff shortfall/quote > maxSlippageBps, for any bps in range.

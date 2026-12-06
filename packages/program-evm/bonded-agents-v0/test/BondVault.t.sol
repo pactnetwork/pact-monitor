@@ -263,4 +263,73 @@ contract BondVaultTest is Test {
         assertEq(vault.bondOf(agentId) + vault.totalClaimable(), bond);
         assertEq(usdc.balanceOf(address(vault)), bond);
     }
+
+    // ------------------------------------------------------- edge branches
+
+    function test_constructor_revertsZeroRegistryOrAdmin() public {
+        vm.expectRevert(BondVault.ZeroAddress.selector);
+        new BondVault(address(usdc), address(0), DELAY, admin);
+        vm.expectRevert(BondVault.ZeroAddress.selector);
+        new BondVault(address(usdc), address(registry), DELAY, address(0));
+    }
+
+    function test_setChecker_revertsZero() public {
+        BondVault v = new BondVault(address(usdc), address(registry), DELAY, admin);
+        vm.prank(admin);
+        vm.expectRevert(BondVault.ZeroAddress.selector);
+        v.setChecker(address(0));
+    }
+
+    function test_unpause_reenablesDeposits() public {
+        vm.startPrank(admin);
+        vault.pause();
+        vault.unpause();
+        vm.stopPrank();
+        _deposit(BOND);
+        assertEq(vault.bondOf(agentId), BOND);
+    }
+
+    function test_requestWithdraw_revertsZero() public {
+        _deposit(BOND);
+        vm.prank(builder);
+        vm.expectRevert(BondVault.ZeroAmount.selector);
+        vault.requestWithdraw(agentId, 0);
+    }
+
+    function test_requestWithdraw_revertsAboveUint192() public {
+        uint256 huge = uint256(type(uint192).max) + 1;
+        usdc.mint(builder, huge);
+        _deposit(huge);
+        vm.prank(builder);
+        vm.expectRevert(BondVault.AmountTooLarge.selector);
+        vault.requestWithdraw(agentId, huge);
+    }
+
+    function test_executeWithdraw_afterFullSlashPaysZero() public {
+        _deposit(BOND);
+        vm.prank(builder);
+        vault.requestWithdraw(agentId, BOND);
+        vm.prank(checker);
+        vault.slash(agentId, user, BOND, REF);
+        vm.warp(block.timestamp + DELAY);
+        uint256 before = usdc.balanceOf(builder);
+        vm.prank(builder);
+        vault.executeWithdraw(agentId);
+        assertEq(usdc.balanceOf(builder), before);
+        assertEq(vault.claimable(user), BOND);
+    }
+
+    function test_slash_revertsZeroUser() public {
+        _deposit(BOND);
+        vm.prank(checker);
+        vm.expectRevert(BondVault.ZeroAddress.selector);
+        vault.slash(agentId, address(0), 1e6, REF);
+    }
+
+    function test_slash_emptyBondPaysZero() public {
+        vm.prank(checker);
+        uint256 paid = vault.slash(agentId, user, 1e6, REF);
+        assertEq(paid, 0);
+        assertEq(vault.totalClaimable(), 0);
+    }
 }
